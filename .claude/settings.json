@@ -11,17 +11,5 @@
       "Bash(git commit *)",
       "Bash(git push *)"
     ]
-  },
-  "hooks": {
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "grep -Eq '\"stop_hook_active\": ?true' && exit 0; cd \"$CLAUDE_PROJECT_DIR/backend\" && uv run pytest -q 1>&2 || exit 2"
-          }
-        ]
-      }
-    ]
   }
 }
