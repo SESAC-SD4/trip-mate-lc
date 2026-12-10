@@ -14,6 +14,9 @@ from langchain.tools import tool
 from langchain.agents import create_agent
 
 from langgraph.checkpoint.memory import InMemorySaver
+import psycopg
+from langgraph.checkpoint.postgres import PostgresSaver
+
 
 router = APIRouter(prefix='/api/chat', tags=['chat'])
 model = ChatAnthropic(model='claude-haiku-5-5', api_key=settings.ANTHROPIC_API_KEY)
@@ -77,6 +80,13 @@ def search_documents(query: str):
             })
     return results
 
+# fastAPI => sqlalcemy(psycopg) => DB
+# langchain => DB
+
+conn = psycopg.connect(settings.DB_URL.replace('+psycopg', ''), autocommit=True)
+checkpointer = PostgresSaver(conn)
+checkpointer.setup()
+
 agent = create_agent(
    model,
    tools=[search_places, search_documents],
@@ -85,7 +95,8 @@ agent = create_agent(
    쉬는날, 영업시간, 메뉴, 주차같은 이용정보는 search_documents로 찾는다.
    다섯문장 이내로 대답. 모르는건 모른다고 말해 
    ''',
-   checkpointer=InMemorySaver()
+   checkpointer=checkpointer
+#    checkpointer=InMemorySaver()
 )
 
 @router.post('')
