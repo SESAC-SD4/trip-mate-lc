@@ -4,6 +4,7 @@ import { chatStream } from '../api.js'
 function Chat() {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
+  const [threadId, setThreadId] = useState(()=>{return crypto.randomUUID()})
 
   async function send(e) {
     e.preventDefault()
@@ -15,7 +16,7 @@ function Chat() {
 
     const sendMessages = history.map((m) => ({ role: m.role, content: m.content }))
 
-    await chatStream(sendMessages, (text) => {
+    await chatStream(input, threadId, (text) => {
       setMessages((prev) => {
         const last = prev[prev.length - 1]
         const updated = { ...last, content: last.content + text }

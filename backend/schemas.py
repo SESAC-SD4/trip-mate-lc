@@ -89,4 +89,7 @@ class ChatMessage(BaseModel):
     content: str
 
 class ChatIn(BaseModel):
-    messages: list[ChatMessage]
+    # messages: list[ChatMessage]
+    message: str
+    thread_id: str
+

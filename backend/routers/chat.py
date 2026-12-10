@@ -13,6 +13,8 @@ from models import Place, Document
 from langchain.tools import tool
 from langchain.agents import create_agent
 
+from langgraph.checkpoint.memory import InMemorySaver
+
 router = APIRouter(prefix='/api/chat', tags=['chat'])
 model = ChatAnthropic(model='claude-haiku-5-5', api_key=settings.ANTHROPIC_API_KEY)
 # api_key = settings.ANTHROPIC_API_KEY
@@ -82,12 +84,15 @@ agent = create_agent(
    너는 경주 여행 도우미야. 장소는 search_places로 찾은곳만 대답해.
    쉬는날, 영업시간, 메뉴, 주차같은 이용정보는 search_documents로 찾는다.
    다섯문장 이내로 대답. 모르는건 모른다고 말해 
-   '''
+   ''',
+   checkpointer=InMemorySaver()
 )
 
 @router.post('')
 def chat(body: ChatIn):
-  messages = body.model_dump()['messages']
+#   messages = body.model_dump()['messages']
+  question = {'role': 'user', 'content': body.message}  
+  thread_config = {'configurable': {'thread_id': body.thread_id}}
 
   # model.stream 코드
   # def events():
@@ -99,7 +104,7 @@ def chat(body: ChatIn):
 
   def events():
     sources = []
-    for token, metadata in agent.stream({'messages': messages}, stream_mode='messages'):
+    for token, metadata in agent.stream({'messages': [question]}, thread_config, stream_mode='messages'):
         if metadata['langgraph_node'] == 'model':
             if token.text:
                 yield sse({'text': token.text})
