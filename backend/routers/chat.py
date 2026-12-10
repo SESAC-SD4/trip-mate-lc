@@ -2,14 +2,14 @@
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from langchain_anthropic import ChatAnthropic
-from schemas import ChatIn
+
 import json
 from config import settings
 
 from sqlalchemy import select
 from database import SessionLocal
 from deps import vo
-from models import Place, Document
+
 from langchain.tools import tool
 from langchain.agents import create_agent
 
@@ -17,6 +17,9 @@ from langgraph.checkpoint.memory import InMemorySaver
 import psycopg
 from langgraph.checkpoint.postgres import PostgresSaver
 
+from routers import trips
+from models import Place, Document, TripPlace
+from schemas import ChatIn, TripIn, TripPlaceIn
 
 router = APIRouter(prefix='/api/chat', tags=['chat'])
 model = ChatAnthropic(model='claude-haiku-5-5', api_key=settings.ANTHROPIC_API_KEY)
@@ -80,6 +83,24 @@ def search_documents(query: str):
             })
     return results
 
+@tool
+def save_plan(title: str, date: str, contentids: list[str]):
+    """
+    하루 일정을 내 일정에 저장한다. date는 YYYY-MM-DD, 
+    contentids는 search_places로 찾은 장소의 contentid를 방문순서로 저장. 
+    """
+    with SessionLocal() as db:
+        # 일정생성
+        trip = trips.create_trip(TripIn(title=title, start_date=date, end_date=date), db)
+        trip_id = trip.id
+
+        # 하나의 일정에 장소들을 추가
+        for contentid in contentids:
+            trips.add_place(trip_id, TripPlaceIn(contentid=contentid, day=1), db)
+
+        return '일정 저장완료'
+
+
 # fastAPI => sqlalcemy(psycopg) => DB
 # langchain => DB
 
@@ -89,10 +110,11 @@ checkpointer.setup()
 
 agent = create_agent(
    model,
-   tools=[search_places, search_documents],
+   tools=[search_places, search_documents, save_plan],
    system_prompt = '''
    너는 경주 여행 도우미야. 장소는 search_places로 찾은곳만 대답해.
    쉬는날, 영업시간, 메뉴, 주차같은 이용정보는 search_documents로 찾는다.
+   일정을 짜달라고 하면 save_plan으로 저장한다.
    다섯문장 이내로 대답. 모르는건 모른다고 말해 
    ''',
    checkpointer=checkpointer
