@@ -17,11 +17,11 @@ export async function api(path, options = {}) {
   return res.status === 204 ? null : res.json();
 }
 
-export async function chatStream(message, threadId, onText, onSources) {
-  const res = await fetch(BASE_URL + '/api/chat', {
+export async function chatStream(message, tripId, onText, onSources) {
+  const res = await fetch(BASE_URL + '/api/trips/' + tripId + '/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({message: message, thread_id: threadId})
+    body: JSON.stringify({message: message})
   })
 
   const reader = res.body.getReader()
