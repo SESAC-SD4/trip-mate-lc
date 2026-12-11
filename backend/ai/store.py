@@ -2,6 +2,12 @@ from langchain_postgres import PGEngine, PGVectorStore
 
 from ai.llm import embeddings
 from config import settings
+import asyncio, sys
+
+
+if sys.platform == 'win32':
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
 
 pg_engine = PGEngine.from_connection_string(url=settings.DB_URL)
 

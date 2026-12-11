@@ -61,10 +61,10 @@ def search_places(query: str):
     results = []
     for place in places:
         results.append({
-            'contentid': place.contentid,
-            'title': place.title,
-            'addr1': place.addr1,
-            'overview': place.overview
+            'contentid': place.id,
+            'title': place.metadata['title'],
+            'addr1': place.metadata['addr1'],
+            'overview': place.page_content
         })
     return results
 
@@ -100,8 +100,8 @@ def search_documents(query: str):
         results.append({
             'type': 'search_result',
             'source': document.id,
-            'title': document.title,
-            'content': [{'type': 'text', 'text': document.text}],
+            'title': document.metadata['title'],
+            'content': [{'type': 'text', 'text': document.page_content}],
             'citations': {'enabled': True}
         })
     return results
