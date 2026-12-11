@@ -23,7 +23,10 @@ from schemas import ChatIn, TripIn, TripPlaceIn
 
 import datetime
 
-router = APIRouter(prefix='/api/chat', tags=['chat'])
+from dataclasses import dataclass
+from langchain.tools import ToolRuntime
+
+router = APIRouter(prefix='/api/trips', tags=['chat'])
 model = ChatAnthropic(model='claude-haiku-5-5', api_key=settings.ANTHROPIC_API_KEY)
 # api_key = settings.ANTHROPIC_API_KEY
 
@@ -86,27 +89,42 @@ def search_documents(query: str):
     return results
 
 @tool
-def save_plan(title: str, date: str, contentids: list[str]):
+def save_plan(day: int, contentids: list[str], runtime: ToolRuntime[TripContext]):
     """
-    하루 일정을 내 일정에 저장한다. date는 YYYY-MM-DD, 
-    contentids는 search_places로 찾은 장소의 contentid를 방문순서로 저장. 
+    지금 일정의 day일차에 contentids에 있는 모든 장소를 저장한다.
+    contentids에 들어있는 데이터는 search_places로 찾은 장소의 contentid를 방문하는 순서대로
     """
+    trip_id = runtime.context.trip_id
     with SessionLocal() as db:
-        # 일정생성
-        trip = trips.create_trip(TripIn(title=title, start_date=date, end_date=date), db)
-        trip_id = trip.id
 
-        # 하나의 일정에 장소들을 추가
+        # 기존데이터 삭제
+        stmt = select(TripPlace).where(TripPlace.trip_id == trip_id, TripPlace.day == day)
+        for trip_place in db.scalars(stmt).all():
+            db.delete(trip_place)
+        db.commit()
+
+        # 새로운 일정 추가
         for contentid in contentids:
-            trips.add_place(trip_id, TripPlaceIn(contentid=contentid, day=1), db)
+            trips.add_place(trip_id, TripPlace(contentid=contentid, day=day), db)
 
-        return f'{trip_id} 일정 저장완료'
+
+    # with SessionLocal() as db:
+    #     # 일정생성
+    #     trip = trips.create_trip(TripIn(title=title, start_date=date, end_date=date), db)
+    #     trip_id = trip.id
+
+    #     # 하나의 일정에 장소들을 추가
+    #     for contentid in contentids:
+    #         trips.add_place(trip_id, TripPlaceIn(contentid=contentid, day=1), db)
+
+    #     return f'{trip_id} 일정 저장완료'
 
 @tool
-def change_place(trip_id: int, old_contentid: str, new_contentid: str):
+def change_place(old_contentid: str, new_contentid: str, runtime: ToolRuntime[TripContext]):
     """
     내 일정에서 장소 하나를 다른 장소로 바꾼다. 순서는 그대로 유지
     """
+    trip_id = runtime.context.trip_id
     with SessionLocal() as db:
         # 기존정보 찾기
         stmt = select(TripPlace).where(TripPlace.trip_id == trip_id, TripPlace.contentid == old_contentid)
@@ -130,25 +148,44 @@ conn = psycopg.connect(settings.DB_URL.replace('+psycopg', ''), autocommit=True)
 checkpointer = PostgresSaver(conn)
 checkpointer.setup()
 
+@dataclass
+class TripContext:
+    trip_id: int
+
+
+@tool
+def get_trip(runtime: ToolRuntime[TripContext]):
+    """
+    지금 보고있는 내 일정을 본다. 제목, 날짜, 담긴장소를 리턴한다.
+    """
+    trip_id = runtime.context.trip_id
+    with SessionLocal() as db:
+        trip = trips.get_trip(trip_id, db)
+    return trip.model_dump()
+
+
 agent = create_agent(
-   model,
-   tools=[search_places, search_documents, save_plan, change_place],
-   system_prompt = f'오늘은 {datetime.date.today()}이다.' + '''
-   너는 경주 여행 도우미야. 장소는 search_places로 찾은곳만 대답해.
-   쉬는날, 영업시간, 메뉴, 주차같은 이용정보는 search_documents로 찾는다.
-   일정을 짜달라고 하면 save_plan으로 저장한다.
-   고쳐달라고 하면 change_place로 바꾼다.
-   다섯문장 이내로 대답. 모르는건 모른다고 말해 
-   ''',
-   checkpointer=checkpointer
-#    checkpointer=InMemorySaver()
+    model,
+    tools=[search_places, search_documents, save_plan, change_place],
+    system_prompt = f'오늘은 {datetime.date.today()}이다.' + '''
+    너는 경주 여행 도우미야. 장소는 search_places로 찾은곳만 대답해.
+    쉬는날, 영업시간, 메뉴, 주차같은 이용정보는 search_documents로 찾는다.
+    일정을 짜달라고 하면 save_plan으로 저장한다.
+    고쳐달라고 하면 change_place로 바꾼다.
+    다섯문장 이내로 대답. 모르는건 모른다고 말해 
+    ''',
+    checkpointer=checkpointer,
+#    checkpointer=InMemorySaver(),
+    context_schema=TripContext
 )
 
-@router.post('')
-def chat(body: ChatIn):
+# /api/trips/{trip_id}/chat
+@router.post('/{trip_id}/chat')
+def chat(trip_id: int, body: ChatIn):
 #   messages = body.model_dump()['messages']
   question = {'role': 'user', 'content': body.message}  
-  thread_config = {'configurable': {'thread_id': body.thread_id}}
+#   thread_config = {'configurable': {'thread_id': body.thread_id}}
+  thread_config = {'configurable': {'thread_id': trip_id}}
 
   # model.stream 코드
   # def events():
@@ -160,7 +197,12 @@ def chat(body: ChatIn):
 
   def events():
     sources = []
-    for token, metadata in agent.stream({'messages': [question]}, thread_config, stream_mode='messages'):
+    for token, metadata in agent.stream(
+        {'messages': [question]}, 
+        thread_config, 
+        stream_mode='messages', 
+        context=TripContext(trip_id=trip_id)
+        ):
         if metadata['langgraph_node'] == 'model':
             if token.text:
                 yield sse({'text': token.text})

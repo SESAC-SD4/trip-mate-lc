@@ -91,5 +91,5 @@ class ChatMessage(BaseModel):
 class ChatIn(BaseModel):
     # messages: list[ChatMessage]
     message: str
-    thread_id: str
+    # thread_id: str
 
