@@ -40,6 +40,10 @@ def sse(data, event=None):
   # 스트리밍 진행중일때 앞에 data넣기
   return f'data: {text}\n\n'
 
+@dataclass
+class TripContext:
+    trip_id: int
+
 
 @tool
 def search_places(query: str):
@@ -148,11 +152,6 @@ conn = psycopg.connect(settings.DB_URL.replace('+psycopg', ''), autocommit=True)
 checkpointer = PostgresSaver(conn)
 checkpointer.setup()
 
-@dataclass
-class TripContext:
-    trip_id: int
-
-
 @tool
 def get_trip(runtime: ToolRuntime[TripContext]):
     """
@@ -166,7 +165,7 @@ def get_trip(runtime: ToolRuntime[TripContext]):
 
 agent = create_agent(
     model,
-    tools=[search_places, search_documents, save_plan, change_place],
+    tools=[search_places, search_documents, save_plan, change_place, get_trip],
     system_prompt = f'오늘은 {datetime.date.today()}이다.' + '''
     너는 경주 여행 도우미야. 장소는 search_places로 찾은곳만 대답해.
     쉬는날, 영업시간, 메뉴, 주차같은 이용정보는 search_documents로 찾는다.
