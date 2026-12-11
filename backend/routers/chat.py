@@ -98,11 +98,12 @@ def search_documents(query: str):
     results = []
     for document in documents:
         results.append({
-            'type': 'search_result',
+            # 'type': 'search_result',
             'source': document.id,
             'title': document.metadata['title'],
-            'content': [{'type': 'text', 'text': document.page_content}],
-            'citations': {'enabled': True}
+            'text': document.page_content
+            # 'content': [{'type': 'text', 'text': document.page_content}],
+            # 'citations': {'enabled': True}
         })
     return results
 
