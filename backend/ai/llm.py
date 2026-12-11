@@ -10,5 +10,5 @@ from langchain_ollama import OllamaEmbeddings
 model = ChatAnthropic(model='claude-haiku-5-5', api_key=settings.ANTHROPIC_API_KEY)
 
 # 임베딩
-# embeddings = VoyageAIEmbeddings(model='voyage-4-lite', voyage_api_key=settings.VOYAGE_API_KEY)
-embeddings = OllamaEmbeddings(model='bge-m3')
+embeddings = VoyageAIEmbeddings(model='voyage-4-lite', voyage_api_key=settings.VOYAGE_API_KEY)
+# embeddings = OllamaEmbeddings(model='bge-m3')
