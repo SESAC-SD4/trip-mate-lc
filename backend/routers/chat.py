@@ -26,8 +26,11 @@ import datetime
 from dataclasses import dataclass
 from langchain.tools import ToolRuntime
 
+from ai.llm import model
+from ai.store import document_store, place_store
+
 router = APIRouter(prefix='/api/trips', tags=['chat'])
-model = ChatAnthropic(model='claude-haiku-5-5', api_key=settings.ANTHROPIC_API_KEY)
+# model = ChatAnthropic(model='claude-haiku-5-5', api_key=settings.ANTHROPIC_API_KEY)
 # api_key = settings.ANTHROPIC_API_KEY
 
 def sse(data, event=None):
@@ -51,22 +54,37 @@ def search_places(query: str):
     경주 장소 638곳에서 질문과 뜻이 가까운 곳 5개 찾는 기능. 장소마다 contentid, 이름, 주소, 소개 주는기능.
     """
     print('검색:', query)
-    result = vo.embed([query], model='voyage-4-lite', input_type='query')
-    query_vector = result.embeddings[0]
 
-    with SessionLocal() as db:
-        stmt = select(Place).order_by(Place.embedding.cosine_distance(query_vector)).limit(5)
-        places = db.scalars(stmt).all()
+    # 임베딩 서비스, 벡터 DB
+    places = place_store.similarity_search(query, k=5)
 
-        results = []
-        for place in places:
-            results.append({
-                'contentid': place.contentid,
-                'title': place.title,
-                'addr1': place.addr1,
-                'overview': place.overview
-            })
+    results = []
+    for place in places:
+        results.append({
+            'contentid': place.contentid,
+            'title': place.title,
+            'addr1': place.addr1,
+            'overview': place.overview
+        })
     return results
+
+
+    # result = vo.embed([query], model='voyage-4-lite', input_type='query')
+    # query_vector = result.embeddings[0]
+
+    # with SessionLocal() as db:
+    #     stmt = select(Place).order_by(Place.embedding.cosine_distance(query_vector)).limit(5)
+    #     places = db.scalars(stmt).all()
+
+    #     results = []
+    #     for place in places:
+    #         results.append({
+    #             'contentid': place.contentid,
+    #             'title': place.title,
+    #             'addr1': place.addr1,
+    #             'overview': place.overview
+    #         })
+    # return results
 
 @tool
 def search_documents(query: str):
@@ -74,22 +92,18 @@ def search_documents(query: str):
     경주 장소 638곳의 글에서 질문과 뜻이 가까운 글을 5개 찾는다. 글에는 소개와, 쉬는날, 영업시간, 주차 같은 이용정보가 있음.
     """
     print('글 검색:', query)
-    result = vo.embed([query], model='voyage-4-lite', input_type='query')
-    query_vector = result.embeddings[0]
 
-    with SessionLocal() as db:
-        stmt = select(Document).order_by(Document.embedding.cosine_distance(query_vector)).limit(5)
-        documents = db.scalars(stmt).all()
-
-        results = []
-        for document in documents:
-            results.append({
-                'type': 'search_result',
-                'source': document.id,
-                'title': document.title,
-                'content': [{'type': 'text', 'text': document.text}],
-                'citations': {'enabled': True}
-            })
+    documents = document_store.similarity_search(query, k=5)
+ 
+    results = []
+    for document in documents:
+        results.append({
+            'type': 'search_result',
+            'source': document.id,
+            'title': document.title,
+            'content': [{'type': 'text', 'text': document.text}],
+            'citations': {'enabled': True}
+        })
     return results
 
 @tool

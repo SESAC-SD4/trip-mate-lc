@@ -5,6 +5,8 @@ from deps import SessionDep, VoyageDep
 from models import Place
 from schemas import PlaceListOut, PlaceOut
 
+from ai.store import place_store
+
 router = APIRouter(prefix='/api/places', tags=['places'])
 
 
@@ -29,13 +31,22 @@ def similar_places(
     voyage: VoyageDep,
     db: SessionDep,
 ):
+
+    places = place_store.similarity_search(q, k=5)
+
+    results = []
+    for place in places:
+        results.append(db.get(Place, place.id))
+    return results
+
+    
     # q : 한적하게 산책하기 좋은곳, 오래된 건축물이 있는 장소
     # 한적하게 => [0.12367, 0.6527348, 0.142678124 ...]
-    result = voyage.embed([q], model='voyage-4-lite', input_type='query')
-    query_vector = result.embeddings[0]
+    # result = voyage.embed([q], model='voyage-4-lite', input_type='query')
+    # query_vector = result.embeddings[0]
 
-    stmt = select(Place).order_by(Place.embedding.cosine_distance(query_vector)).limit(5)
-    return db.scalars(stmt).all()
+    # stmt = select(Place).order_by(Place.embedding.cosine_distance(query_vector)).limit(5)
+    # return db.scalars(stmt).all()
 
 
 @router.get('/{contentid}', response_model=PlaceOut)

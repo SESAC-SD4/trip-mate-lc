@@ -11,6 +11,8 @@ from database import SessionLocal
 from deps import vo
 from models import Document
 
+from ai.llm import embeddings
+
 DATA_DIR = Path(__file__).resolve().parent.parent.parent / 'data'
 WIKI_JSON = DATA_DIR / 'wiki_docs.json'
 
@@ -37,8 +39,9 @@ def load():
     texts = []
     for row in rows:
         texts.append(row['text'])
-    result = vo.embed(texts, model='voyage-4-lite', input_type='document')
-    for row, vector in zip(rows, result.embeddings):
+    # result = vo.embed(texts, model='voyage-4-lite', input_type='document')
+    vectors = embeddings.embed_documents(texts)
+    for row, vector in zip(rows, vectors):
         row['embedding'] = vector
 
     stmt = insert(Document)
