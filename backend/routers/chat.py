@@ -217,3 +217,26 @@ def chat(trip_id: int, body: ChatIn):
     yield sse({}, event='done')
           
   return StreamingResponse(events(), media_type='text/event-stream')
+
+@router.get('/{trip_id}/chat')
+def chat_history(trip_id: int):
+
+    thread_config = {'configurable': {'thread_id': str(trip_id)}}
+    state = agent.get_state(thread_config)
+
+    # 아직 대화가 없는경우
+    if not state.values:
+        return []
+
+    history = []
+    for message in state.values['messages']:
+        # 사람
+        if message.type == 'human':
+            history.append({'role': 'user', 'content': message.text})
+        
+        # 모델  
+        if message.type == 'ai' and message.text:
+            history.append({'role': 'assistant', 'content': message.text})
+    
+    return history
+    

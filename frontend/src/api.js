@@ -17,6 +17,10 @@ export async function api(path, options = {}) {
   return res.status === 204 ? null : res.json();
 }
 
+export async function getChatHistory(tripId) {
+  return await api(`/api/trips/${tripId}/chat`)
+}
+
 export async function chatStream(message, tripId, onText, onSources) {
   const res = await fetch(BASE_URL + '/api/trips/' + tripId + '/chat', {
     method: 'POST',

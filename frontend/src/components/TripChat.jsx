@@ -1,10 +1,20 @@
 import { useState } from 'react'
-import { chatStream } from '../api.js'
+import { chatStream, getChatHistory } from '../api.js'
+
+import { useEffect } from 'react'
 
 export default function TripChat({ tripId, onDone }) {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
+
+  useEffect(() => {
+    async function load() {
+      const history = await getChatHistory(tripId)
+      setMessages(history)
+    }
+    load()
+  }, [tripId])
 
   function updateLast(change) {
     setMessages((prev) => {
