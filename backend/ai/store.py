@@ -4,6 +4,8 @@ from ai.llm import embeddings
 from config import settings
 import asyncio, sys
 
+from langchain_voyageai import VoyageAIRerank
+
 
 if sys.platform == 'win32':
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
@@ -30,5 +32,12 @@ document_store = PGVectorStore.create_sync(
     id_column='id',
     content_column='text',
     embedding_column='embedding',
-    metadata_columns=['title'],
+    metadata_columns=['title', 'id'],
 )
+
+reranker = VoyageAIRerank(
+    model='rerank-2.5-lite',
+    voyage_api_key=settings.VOYAGE_API_KEY,
+    top_k=5
+)
+
