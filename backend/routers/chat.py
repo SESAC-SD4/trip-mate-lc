@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from langchain.tools import ToolRuntime
 
 from ai.llm import model
-from ai.store import document_store, place_store
+from ai.store import document_store, place_store, reranker
 
 router = APIRouter(prefix='/api/trips', tags=['chat'])
 # model = ChatAnthropic(model='claude-haiku-5-5', api_key=settings.ANTHROPIC_API_KEY)
@@ -93,13 +93,14 @@ def search_documents(query: str):
     """
     print('글 검색:', query)
 
-    documents = document_store.similarity_search(query, k=5)
+    candidates = document_store.similarity_search(query, k=20)
+    documents = reranker.compress_documents(candidates, query)
  
     results = []
     for document in documents:
         results.append({
             'type': 'search_result',
-            'source': document.id,
+            'source': document.metadata['id'],
             'title': document.metadata['title'],
             'content': [{'type': 'text', 'text': document.page_content}],
             'citations': {'enabled': True}
