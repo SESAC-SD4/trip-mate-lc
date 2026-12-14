@@ -15,7 +15,7 @@ from models import Document, Place
 BASE = 'https://apis.data.go.kr/B551011/KorService2/'
 
 # 받을 지역 — 법정동 코드(서울 11 · 서대문구 410)
-AREA = {'lDongRegnCd': '11', 'lDongSignguCd': '410'}
+AREA = {'lDongRegnCd': '11', 'lDongSignguCd': '110'}
 # 받을 분류 — 관광지 12 · 음식점 39
 CONTENT_TYPES = ['12', '39']
 

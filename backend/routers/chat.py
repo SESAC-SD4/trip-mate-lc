@@ -51,7 +51,7 @@ class TripContext:
 @tool
 def search_places(query: str):
     """
-    경주 장소 638곳에서 질문과 뜻이 가까운 곳 5개 찾는 기능. 장소마다 contentid, 이름, 주소, 소개 주는기능.
+    장소에 대한 질문과 뜻이 가까운 곳 5개 찾는 기능. 장소마다 contentid, 이름, 주소, 소개 주는기능.
     """
     print('검색:', query)
 
@@ -89,7 +89,7 @@ def search_places(query: str):
 @tool
 def search_documents(query: str):
     """
-    경주 장소 638곳의 글에서 질문과 뜻이 가까운 글을 5개 찾는다. 글에는 소개와, 쉬는날, 영업시간, 주차 같은 이용정보가 있음.
+    장소에 대한 글에서 질문과 뜻이 가까운 글을 5개 찾는다. 글에는 소개와, 쉬는날, 영업시간, 주차 같은 이용정보가 있음.
     """
     print('글 검색:', query)
 
@@ -213,7 +213,7 @@ agent = create_agent(
         search_documents_by_name
     ],
     system_prompt = f'오늘은 {datetime.date.today()}이다.' + '''
-    너는 경주 여행 도우미야. 장소는 search_places로 찾은곳만 대답해.
+    너는 여행 도우미야. 장소는 search_places로 찾은곳만 대답해.
     이름을 아는 장소의 글은  search_documents_by_name으로 찾는다.
     쉬는날, 영업시간, 메뉴, 주차같은 이용정보는 search_documents로 찾는다.
     일정을 짜달라고 하면 save_plan으로 저장한다.
