@@ -155,6 +155,30 @@ def change_place(old_contentid: str, new_contentid: str, runtime: ToolRuntime[Tr
     return '일정변경완료'
 
 
+@tool
+def search_documents_by_name(name: str):
+    """
+    장소 이름이 들어간 글을 찾는다. 
+    이름을 알 때 그 장소의 쉬는날, 영업시간, 주차 같은 이용정보를 볼 때 쓴다
+    """
+    with SessionLocal() as db:
+        stmt = select(Document).where(Document.title.contains(name)).limit(5)
+        documents = db.scalars(stmt).all()
+
+        results = []
+
+        for document in documents:
+            results.append({
+                'type': 'search_result',
+                'source': document.id,
+                'title': document.title,
+                'content': [{'type': 'text', 'text': document.text}],
+                'citations': {'enabled': True}
+            })
+
+        return results
+
+
 
 
 
@@ -180,9 +204,17 @@ def get_trip(runtime: ToolRuntime[TripContext]):
 
 agent = create_agent(
     model,
-    tools=[search_places, search_documents, save_plan, change_place, get_trip],
+    tools=[
+        search_places, 
+        search_documents, 
+        save_plan, 
+        change_place, 
+        get_trip,
+        search_documents_by_name
+    ],
     system_prompt = f'오늘은 {datetime.date.today()}이다.' + '''
     너는 경주 여행 도우미야. 장소는 search_places로 찾은곳만 대답해.
+    이름을 아는 장소의 글은  search_documents_by_name으로 찾는다.
     쉬는날, 영업시간, 메뉴, 주차같은 이용정보는 search_documents로 찾는다.
     일정을 짜달라고 하면 save_plan으로 저장한다.
     고쳐달라고 하면 change_place로 바꾼다.
