@@ -15,6 +15,7 @@ dependencies = [
     "pgvector>=0.3.6",
     "psycopg[binary]>=3.3.9",
     "pydantic-settings>=2.16.3",
+    "pypdf>=7.4.0",
     "sqlalchemy>=2.1.9",
     "voyageai>=0.6.0",
 ]

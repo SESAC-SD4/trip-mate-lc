@@ -71,3 +71,14 @@ class Document(Base):
     title: Mapped[str] = mapped_column(String(100))
     text: Mapped[str] = mapped_column(Text)
     embedding: Mapped[list[float] | None] = mapped_column(VECTOR(1024))
+
+
+class PdfChunk(Base):
+    __tablename__ = 'pdf_chunks'
+
+    id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    trip_id: Mapped[int] = mapped_column(ForeignKey('trips.id', ondelete='CASCADE'))
+    file_name: Mapped[str]
+    page: Mapped[int]
+    text: Mapped[str]
+    embedding: Mapped[list[float] | None] = mapped_column(VECTOR(1024))
