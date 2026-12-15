@@ -82,3 +82,16 @@ class PdfChunk(Base):
     page: Mapped[int]
     text: Mapped[str]
     embedding: Mapped[list[float] | None] = mapped_column(VECTOR(1024))
+
+
+
+class Booking(Base):
+    __tablename__ = 'bookings'
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    trip_id: Mapped[int] = mapped_column(ForeignKey('trips.id', ondelete='CASCADE'))
+    kind: Mapped[str]
+    title: Mapped[str]
+    start: Mapped[str]
+    end: Mapped[str]
+    location: Mapped[str]
