@@ -81,3 +81,14 @@ export async function uploadFile(tripId, file) {
 export async function getUploads(tripId) {
   return await api(`/api/trips/${tripId}/uploads`)
 }
+
+export async function getBookings(tripId) {
+  return await api(`/api/trips/${tripId}/bookings`)
+}
+
+export async function addBooking(tripId, booking) {
+  return await api(`/api/trips/${tripId}/bookings`, {
+    method: 'POST',
+    body: JSON.stringify(booking)
+  })
+}

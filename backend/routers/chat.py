@@ -191,15 +191,20 @@ conn = psycopg.connect(settings.DB_URL.replace('+psycopg', ''), autocommit=True)
 checkpointer = PostgresSaver(conn)
 checkpointer.setup()
 
+
+from routers import trips, uploads
 @tool
 def get_trip(runtime: ToolRuntime[TripContext]):
     """
-    지금 보고있는 내 일정을 본다. 제목, 날짜, 담긴장소를 리턴한다.
+    지금 보고있는 내 일정, 예약 데이터를 본다. 제목, 날짜, 담긴장소, 예약(기차, 숙소 등)를 리턴한다.
     """
     trip_id = runtime.context.trip_id
     with SessionLocal() as db:
         trip = trips.get_trip(trip_id, db)
-    return trip.model_dump()
+        bookings = uploads.list_bookings(trip_id, db)
+    result = trip.model_dump()
+    result['bookings'] = bookings
+    return result
 
 from ai.store import pdf_store
 
