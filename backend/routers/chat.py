@@ -201,6 +201,32 @@ def get_trip(runtime: ToolRuntime[TripContext]):
         trip = trips.get_trip(trip_id, db)
     return trip.model_dump()
 
+from ai.store import pdf_store
+
+@tool
+def search_pdf(query: str, runtime: ToolRuntime[TripContext]):
+    """
+    이 일정에 올린 안내문서 pdf(숙소이용안내, 약관 등)에서
+    질문과 뜻이 가까운 문서 5개를 찾는다. 각 문서는 파일 이름과 쪽 번호가 있다.
+    """
+    chunks = pdf_store.similarity_search(query, k=5, filter={'trip_id': runtime.context.trip_id})
+
+    results = []
+
+    for chunk in chunks:
+        results.append({
+            'type': 'search_result',
+            'source': chunk.metadata['file_name'],
+            'title': f'{chunk.metadata['file_name']}{chunk.metadata['page']}페이지',
+            'content': [{'type': 'text', 'text': chunk.page_content}],
+            'citations': {'enabled': True}
+        })
+
+    return results
+
+
+
+
 
 agent = create_agent(
     model,
@@ -210,7 +236,8 @@ agent = create_agent(
         save_plan, 
         change_place, 
         get_trip,
-        search_documents_by_name
+        search_documents_by_name,
+        search_pdf
     ],
     system_prompt = f'오늘은 {datetime.date.today()}이다.' + '''
     너는 여행 도우미야. 장소는 search_places로 찾은곳만 대답해.
@@ -218,6 +245,7 @@ agent = create_agent(
     쉬는날, 영업시간, 메뉴, 주차같은 이용정보는 search_documents로 찾는다.
     일정을 짜달라고 하면 save_plan으로 저장한다.
     고쳐달라고 하면 change_place로 바꾼다.
+    업로드한 안내문서(숙소안내, 약관 등)에 대한 질문은 search_pdf로 찾는다.
     다섯문장 이내로 대답. 모르는건 모른다고 말해 
     ''',
     checkpointer=checkpointer,

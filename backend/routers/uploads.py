@@ -4,6 +4,8 @@ from routers.trips import get_trip_or_404
 from pypdf import PdfReader
 from io import BytesIO
 from ai.upload_graph import graph
+from sqlalchemy import select
+from models import PdfChunk
 
 router = APIRouter(prefix='/api/trips', tags=['uploads'])
 
@@ -26,6 +28,16 @@ async def upload(trip_id: int, file: UploadFile, db: SessionDep):
         'chunks': result['chunk_count']
     }
 
+@router.get('/{trip_id}/uploads')
+def list_uploads(trip_id: int, db: SessionDep):
+    get_trip_or_404(db, trip_id)
+    stmt = select(PdfChunk.file_name).where(PdfChunk.trip_id == trip_id).distinct()
+    file_names = db.scalars(stmt).all()
+
+    results = []
+    for file_name in file_names:
+        results.append({'file_name': file_name})
+    return results
 
 
 

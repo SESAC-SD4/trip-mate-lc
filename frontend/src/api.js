@@ -57,3 +57,27 @@ export async function chatStream(message, tripId, onText, onSources) {
     }
   }
 }
+
+export async function uploadFile(tripId, file) {
+  const form = new FormData()
+  form.append('file', file)
+
+  let res
+  try {
+    res = await fetch(BASE_URL + '/api/trips/' + tripId + '/uploads', {
+      method: 'POST',
+      body: form
+    })
+  } catch {
+    throw new Error('서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.')
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(body.detail || '올리지 못했습니다.')
+  }
+  return res.json()
+}
+
+export async function getUploads(tripId) {
+  return await api(`/api/trips/${tripId}/uploads`)
+}
