@@ -6,6 +6,10 @@ from io import BytesIO
 from ai.upload_graph import graph
 from sqlalchemy import select
 from models import PdfChunk
+import re
+# from langchain.agents.middleware import PIIMiddleware
+
+PHONE = re.compile(r'010-?\d{4}-?\d{4}') # 01012341234 / 010-1234-1234
 
 router = APIRouter(prefix='/api/trips', tags=['uploads'])
 
@@ -18,7 +22,9 @@ async def upload(trip_id: int, file: UploadFile, db: SessionDep):
     pages = []
 
     for page in reader.pages:
-        pages.append(page.extract_text())
+        text = page.extract_text()
+        pages.append(PHONE.sub('010-****-****', text))
+        
 
     result = graph.invoke({
         'trip_id': trip_id, 

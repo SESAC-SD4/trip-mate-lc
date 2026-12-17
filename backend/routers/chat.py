@@ -29,6 +29,9 @@ from langchain.tools import ToolRuntime
 from ai.llm import model
 from ai.store import document_store, place_store, reranker
 
+from langchain.agents.middleware import PIIMiddleware
+
+
 router = APIRouter(prefix='/api/trips', tags=['chat'])
 # model = ChatAnthropic(model='claude-haiku-5-5', api_key=settings.ANTHROPIC_API_KEY)
 # api_key = settings.ANTHROPIC_API_KEY
@@ -255,7 +258,10 @@ agent = create_agent(
     ''',
     checkpointer=checkpointer,
 #    checkpointer=InMemorySaver(),
-    context_schema=TripContext
+    context_schema=TripContext,
+    middleware=[
+        PIIMiddleware('email', strategy='mask')
+    ]
 )
 
 # /api/trips/{trip_id}/chat
