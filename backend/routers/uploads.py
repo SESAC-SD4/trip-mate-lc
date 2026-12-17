@@ -8,6 +8,7 @@ from sqlalchemy import select
 from models import PdfChunk
 import re
 # from langchain.agents.middleware import PIIMiddleware
+import base64
 
 PHONE = re.compile(r'010-?\d{4}-?\d{4}') # 01012341234 / 010-1234-1234
 
@@ -18,20 +19,25 @@ async def upload(trip_id: int, file: UploadFile, db: SessionDep):
     trip = get_trip_or_404(db, trip_id)
 
     data = await file.read()
-    reader = PdfReader(BytesIO(data))
+    # reader = PdfReader(BytesIO(data))
     pages = []
 
-    for page in reader.pages:
-        text = page.extract_text()
-        pages.append(PHONE.sub('010-****-****', text))
-        
+    if file.content_type == 'application/pdf':
+        reader = PdfReader(BytesIO(data))
+        for page in reader.pages:
+            text = page.extract_text()
+            pages.append(PHONE.sub('010-****-****', text))
+    else:
+        pages.append('')
 
     result = graph.invoke({
         'trip_id': trip_id, 
         'file_name': file.filename, 
         'pages': pages,
         'trip_start': str(trip.start_date),
-        'trip_end': str(trip.end_date)
+        'trip_end': str(trip.end_date),
+        'data': base64.b64encode(data).decode(),
+        'mime_type': file.content_type
     })
     return {
         'kind': result['kind'],

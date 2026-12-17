@@ -37,6 +37,30 @@ class State(TypedDict):
     trip_end: str
     booking: dict
     in_trip: bool
+    data: str
+    mime_type: str
+    scanned: bool
+
+
+def file_message(state: State, text: str):
+    if state['mime_type'] == 'application/pdf':
+        block = {'type': 'file', 'base64': state['data'], 'mime_type': 'application/pdf'}
+    else:
+        block = {'type': 'image', 'base64': state['data'], 'mime_type': 'image/jpeg'}
+
+    return {
+        'role': 'user',
+        'content': [
+            {'type': 'text', 'text': text},
+            block
+        ]
+    }
+
+def look(state: State):
+    result = classifier.invoke([file_message(state, '이 여행 서류의 종류를 골라줘')])
+    print('분류결과 : ', result.kind)
+    return {'kind': result.kind, 'scanned': True}
+
 
 
 def classify(state: State):
@@ -70,7 +94,12 @@ def save_booking(trip_id: int, booking: dict):
         db.commit()
 
 def extract(state: State):
-    booking = extractor.invoke('\n'.join(state['pages']))
+    # 스캔한경우 => 글이 없었을때 => 이미지 or 글없는pdf
+    if state.get('scanned'):
+        booking = extractor.invoke([file_message(state, '이 예약 서류에서 데이터 추출해줘')])
+    # 텍스트가 있는경우 
+    else:
+        booking = extractor.invoke('\n'.join(state['pages']))
     print('추출', booking.kind, booking.title)
     return {'booking': booking.model_dump()}
 
@@ -91,6 +120,8 @@ def route_by_kind(state: State):
         return '안내'
     if state['kind'] == '예약 확인서':
         return '예약'
+    if state['kind'] == '글 없음':
+        return '보기'
     return '끝'
 
 def route_by_dates(state: State):
@@ -105,9 +136,17 @@ builder.add_node('split_guide', split_guide)
 builder.add_node('extract', extract)
 builder.add_node('check_dates', check_dates)
 builder.add_node('save', save)
+builder.add_node('look', look)
 
 builder.add_edge(START, 'classify')
-builder.add_conditional_edges('classify', route_by_kind, {'안내': 'split_guide', '예약': 'extract', '끝': END})
+builder.add_conditional_edges(
+    'classify', 
+    route_by_kind, {'보기': 'look', '안내': 'split_guide', '예약': 'extract', '끝': END}
+)
+builder.add_conditional_edges(
+    'look',
+    route_by_kind, {'보기': END, '안내': END, '예약': 'extract', '끝': END}
+)
 builder.add_edge('split_guide', END)
 builder.add_edge('extract', 'check_dates')
 builder.add_conditional_edges('check_dates', route_by_dates, {'저장': 'save', '끝': END})
