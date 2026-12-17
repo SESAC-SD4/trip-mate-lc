@@ -83,7 +83,7 @@ export default function TripUploads({ tripId }) {
         <input
           ref={inputRef}
           type="file"
-          accept="application/pdf,.pdf"
+          accept="application/pdf,.pdf,image/*"
           className="d-none"
           onChange={onPick}
         />
