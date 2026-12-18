@@ -63,6 +63,16 @@ class PackingItem(Base):
     checked: Mapped[bool] = mapped_column(default=False)
 
 
+class Memo(Base):
+    """일정에 붙인 메모. id가 넣은 순서다."""
+
+    __tablename__ = 'memos'
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    trip_id: Mapped[int] = mapped_column(ForeignKey('trips.id', ondelete='CASCADE'))
+    content: Mapped[str] = mapped_column(String(1000))
+
+
 class Favorite(Base):
     """찜한 장소. 로그인이 없으므로 모든 방문자에게 같은 찜이 보인다. id가 클수록 최근에 찜한 것이다."""
 

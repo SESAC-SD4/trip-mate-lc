@@ -114,6 +114,29 @@ class PackingItemOut(BaseModel):
     checked: bool
 
 
+class MemoIn(BaseModel):
+    """메모 추가 입력."""
+
+    content: str
+
+    @field_validator('content')
+    @classmethod
+    def check_content(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError('메모 내용을 입력해 주세요.')
+        if len(v) > 1000:
+            raise ValueError('메모는 1000자 이하로 써 주세요.')
+        return v
+
+
+class MemoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    content: str
+
+
 class ChatMessage(BaseModel):
     role: Literal['user', 'assistant']
     content: str
