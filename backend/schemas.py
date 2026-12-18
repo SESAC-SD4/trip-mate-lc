@@ -114,6 +114,28 @@ class PackingItemOut(BaseModel):
     checked: bool
 
 
+class TripMemoIn(BaseModel):
+    """일정 메모 저장 입력."""
+
+    content: str
+
+    @field_validator('content')
+    @classmethod
+    def check_content(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError('메모를 입력해 주세요.')
+        if len(v) > 2000:
+            raise ValueError('메모는 2000자까지 쓸 수 있습니다.')
+        return v
+
+
+class TripMemoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    content: str
+
+
 class ChatMessage(BaseModel):
     role: Literal['user', 'assistant']
     content: str

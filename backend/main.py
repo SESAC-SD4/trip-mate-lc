@@ -3,7 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from routers import favorites, places, trips, chat, uploads, packing
+from routers import favorites, places, trips, chat, uploads, packing, memo
 
 app = FastAPI(title='trip-mate')
 
@@ -19,6 +19,7 @@ app.include_router(favorites.router)
 app.include_router(chat.router)
 app.include_router(uploads.router)
 app.include_router(packing.router)
+app.include_router(memo.router)
 
 
 @app.exception_handler(RequestValidationError)
